@@ -232,7 +232,7 @@ def create_batch(files: list, batch_name: str = None, target_storage_location: s
     """Creates a new batch job from uploaded files (including extracting any uploaded .zip files)."""
     now = datetime.datetime.now(datetime.timezone.utc)
     date_str = now.strftime('%Y%m%d')
-    rand_id = uuid.uuid4().hex[:4].upper()
+    rand_id = uuid.uuid4().hex[:12].upper()
     batch_id = f"BATCH-{date_str}-{rand_id}"
     clean_target_loc = (target_storage_location or '').strip()
 
@@ -771,7 +771,9 @@ def list_batches() -> list:
         try:
             d = json.loads(p.read_text(encoding='utf-8'))
             if isinstance(d, dict) and 'batch_id' in d:
-                batches.append(_sanitize_batch_for_client(d))
+                summary = {k: v for k, v in _sanitize_batch_for_client(d).items() if k != 'files'}
+                summary['files'] = []
+                batches.append(summary)
         except Exception:
             continue
 
@@ -852,7 +854,7 @@ def get_all_results_flat(query: str = '', category: str = '', status: str = '') 
                 'status': f.get('status', 'PENDING'),
                 'processing_time_ms': f.get('processing_time_ms', 0),
                 'created_at': b.get('created_at'),
-                'result': f.get('result')
+                'result': None
             })
 
     return results[:100]
