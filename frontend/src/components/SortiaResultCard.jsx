@@ -202,11 +202,7 @@ function GuardrailAlertCard({ data, guardrails }) {
   );
 }
 
-export default function SortiaResultCard({ data: rawInputData, guardrails: propGuardrails }) {
-  if (data?.rejected || data?.rejection_details || guardrails?.status === 'BLOCKED') {
-    return <GuardrailAlertCard data={data} guardrails={guardrails} />
-  }
-
+function _InnerSortiaResultCard({ data: rawInputData, guardrails: propGuardrails }) {
   const data = recoverClassificationFromRaw(rawInputData)
   const [activeTab, setActiveTab] = useState('decision') // 'decision' | 'signals' | 'metadata'
   const [showTree, setShowTree] = useState(true)
@@ -878,4 +874,12 @@ export default function SortiaResultCard({ data: rawInputData, guardrails: propG
       </div>
     </div>
   )
+}
+
+export default function SortiaResultCard(props) {
+  const g = props?.guardrails || props?.data?.guardrails;
+  if (props?.data?.rejected || props?.data?.rejection_details || g?.status === 'BLOCKED') {
+    return <GuardrailAlertCard data={props?.data} guardrails={g} />;
+  }
+  return <_InnerSortiaResultCard {...props} />;
 }
