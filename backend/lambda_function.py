@@ -95,6 +95,13 @@ def _resolve_upload(filename: str):
     return local_path
 
 
+try:
+    from services.enterprise_security import enforce_payload_and_ip_guard, install_bedrock_guardrail_hook
+    install_bedrock_guardrail_hook()
+except Exception:
+    enforce_payload_and_ip_guard = None
+
+
 def lambda_handler(event, context):
     method = (
         event.get('requestContext', {}).get('http', {}).get('method')
@@ -111,6 +118,18 @@ def lambda_handler(event, context):
 
     if method == 'OPTIONS':
         return {'statusCode': 204, 'headers': CORS_HEADERS, 'body': ''}
+
+    if method == 'POST' and enforce_payload_and_ip_guard is not None:
+        _src_ip = (event.get('requestContext') or {}).get('http', {}).get('sourceIp') or 'unknown'
+        _raw_len = len(event.get('body') or '')
+        _ip_guard_rej = enforce_payload_and_ip_guard(_src_ip, _raw_len, max_chars=25_000_000)
+        if _ip_guard_rej:
+            return _json_response(_ip_guard_rej.get('status_code', 429), {
+                'type': 'chat',
+                'rejected': True,
+                'message': _ip_guard_rej['message'],
+                'guardrails': {'status': 'BLOCKED', 'triggered_rule': _ip_guard_rej['reason']},
+            })
 
     # Health check & root landing
     if raw_path in ('/api/health', '/health', '/', ''):
