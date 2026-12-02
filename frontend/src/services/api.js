@@ -1,3 +1,52 @@
+// Friendly API & Guardrail Error Wrapper
+async function safeFetch(url, options = {}) {
+  let res;
+  try {
+    res = await fetch(url, options);
+  } catch (err) {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      throw new Error('No internet connection. Please check your network and retry.');
+    }
+    if (err && err.name === 'AbortError') {
+      throw new Error('Request timed out before the server responded. Try a smaller file or shorter prompt.');
+    }
+    throw new Error('Could not reach the agent API (network/CORS block or payload exceeds 6 MB). Keep uploads under 6 MB or verify the backend is running.');
+  }
+
+  const ct = (res.headers.get('content-type') || '').toLowerCase();
+  if (!res.ok) {
+    let raw = '';
+    try { raw = await res.clone().text(); } catch (_) {}
+    if (raw.trim().startsWith('<!doctype') || raw.trim().startsWith('<html') || ct.includes('text/html')) {
+      throw new Error(`API gateway returned HTML instead of JSON (HTTP ${res.status}). Check API routing or CloudFront edge configuration.`);
+    }
+    let parsed = null;
+    try { parsed = JSON.parse(raw); } catch (_) {}
+    if (res.status === 413) {
+      throw new Error((parsed && parsed.message) || 'Payload too large (HTTP 413): File or text exceeds the 6 MB / 60,000-character safety limit.');
+    }
+    if (res.status === 429) {
+      throw new Error('Rate limit reached (HTTP 429): Too many rapid requests (5 RPS / 10 burst limit). Please wait a few seconds and retry.');
+    }
+    if (res.status === 502 || res.status === 504) {
+      throw new Error(`Gateway timeout / temporary backend error (HTTP ${res.status}): Processing exceeded the 29s API Gateway limit. Try a smaller document or retry.`);
+    }
+    if (parsed) {
+      const rd = parsed.rejection_details;
+      if (rd && (rd.title || rd.reason)) {
+        throw new Error(`${rd.title || 'Blocked by Guardrail'}: ${rd.reason || parsed.message || ''}`.trim());
+      }
+      throw new Error(parsed.detail || parsed.message || `Request failed (HTTP ${res.status})`);
+    }
+    throw new Error(`Server returned HTTP ${res.status}: ${(raw || 'Empty response').slice(0, 180)}`);
+  }
+
+  if (ct.includes('text/html') && !String(url).includes('view-document') && !String(url).includes('/view')) {
+    throw new Error(`Unexpected HTML response (HTTP ${res.status}) instead of JSON. Check API endpoint routing.`);
+  }
+  return res;
+}
+
 const API_BASE = import.meta.env.VITE_API_BASE || ''
 
 export async function classifyContent({ file, text, conversationHistory = [] }) {
@@ -10,7 +59,7 @@ export async function classifyContent({ file, text, conversationHistory = [] }) 
   }
   formData.append('conversation_history', JSON.stringify(conversationHistory))
 
-  const res = await fetch(`${API_BASE}/api/classify`, {
+  const res = await safeFetch(`${API_BASE}/api/classify`, {
     method: 'POST',
     body: formData
   })
@@ -45,7 +94,7 @@ export async function createBatch({ files = [], batchName = '', targetStorageLoc
     formData.append('target_storage_location', targetStorageLocation)
   }
 
-  const res = await fetch(`${API_BASE}/api/batch/create`, {
+  const res = await safeFetch(`${API_BASE}/api/batch/create`, {
     method: 'POST',
     body: formData
   })
@@ -63,7 +112,7 @@ export async function createBatch({ files = [], batchName = '', targetStorageLoc
 }
 
 export async function createBatchFromPath({ folderPath = '', batchName = '', targetStorageLocation = '' }) {
-  const res = await fetch(`${API_BASE}/api/batch/create-from-path`, {
+  const res = await safeFetch(`${API_BASE}/api/batch/create-from-path`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -86,7 +135,7 @@ export async function createBatchFromPath({ folderPath = '', batchName = '', tar
 }
 
 export async function updateBatchStorageLocation(batchId, targetStorageLocation) {
-  const res = await fetch(`${API_BASE}/api/batch/${encodeURIComponent(batchId)}/store-location`, {
+  const res = await safeFetch(`${API_BASE}/api/batch/${encodeURIComponent(batchId)}/store-location`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ target_storage_location: targetStorageLocation })
@@ -96,13 +145,13 @@ export async function updateBatchStorageLocation(batchId, targetStorageLocation)
 }
 
 export async function getBatch(batchId) {
-  const res = await fetch(`${API_BASE}/api/batch/${encodeURIComponent(batchId)}`)
+  const res = await safeFetch(`${API_BASE}/api/batch/${encodeURIComponent(batchId)}`)
   if (!res.ok) throw new Error(`Batch not found (${res.status})`)
   return res.json()
 }
 
 export async function retryBatch(batchId) {
-  const res = await fetch(`${API_BASE}/api/batch/${encodeURIComponent(batchId)}/retry`, {
+  const res = await safeFetch(`${API_BASE}/api/batch/${encodeURIComponent(batchId)}/retry`, {
     method: 'POST'
   })
   if (!res.ok) throw new Error(`Failed to retry batch (${res.status})`)
@@ -117,7 +166,7 @@ export async function rerunBatch(batchId, { files = [], batchSnapshot = null } =
   if (batchSnapshot) {
     formData.append('batch_snapshot', JSON.stringify(batchSnapshot))
   }
-  const res = await fetch(`${API_BASE}/api/batch/${encodeURIComponent(batchId)}/rerun`, {
+  const res = await safeFetch(`${API_BASE}/api/batch/${encodeURIComponent(batchId)}/rerun`, {
     method: 'POST',
     body: formData
   })
@@ -140,7 +189,7 @@ export async function addFilesToBatch(batchId, { files = [], batchSnapshot = nul
   if (batchSnapshot) {
     formData.append('batch_snapshot', JSON.stringify(batchSnapshot))
   }
-  const res = await fetch(`${API_BASE}/api/batch/${encodeURIComponent(batchId)}/add-files`, {
+  const res = await safeFetch(`${API_BASE}/api/batch/${encodeURIComponent(batchId)}/add-files`, {
     method: 'POST',
     body: formData
   })
@@ -156,7 +205,7 @@ export async function addFilesToBatch(batchId, { files = [], batchSnapshot = nul
 }
 
 export async function deleteBatchFile(batchId, docId, batchSnapshot = null) {
-  const res = await fetch(`${API_BASE}/api/batch/${encodeURIComponent(batchId)}/files/${encodeURIComponent(docId)}`, {
+  const res = await safeFetch(`${API_BASE}/api/batch/${encodeURIComponent(batchId)}/files/${encodeURIComponent(docId)}`, {
     method: 'DELETE',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ batch_snapshot: batchSnapshot })
@@ -166,7 +215,7 @@ export async function deleteBatchFile(batchId, docId, batchSnapshot = null) {
 }
 
 export async function deleteBatch(batchId) {
-  const res = await fetch(`${API_BASE}/api/batch/${encodeURIComponent(batchId)}`, {
+  const res = await safeFetch(`${API_BASE}/api/batch/${encodeURIComponent(batchId)}`, {
     method: 'DELETE'
   })
   if (!res.ok) throw new Error(`Failed to delete batch (${res.status})`)
@@ -178,7 +227,7 @@ export function getBatchExportUrl(batchId) {
 }
 
 export async function getOverview() {
-  const res = await fetch(`${API_BASE}/api/overview`)
+  const res = await safeFetch(`${API_BASE}/api/overview`)
   if (!res.ok) return null
   return res.json()
 }
@@ -188,19 +237,19 @@ export async function getResults({ q = '', category = '', status = '' } = {}) {
   if (q) p.append('q', q)
   if (category) p.append('category', category)
   if (status) p.append('status', status)
-  const res = await fetch(`${API_BASE}/api/results?${p.toString()}`)
+  const res = await safeFetch(`${API_BASE}/api/results?${p.toString()}`)
   if (!res.ok) return { results: [], total: 0 }
   return res.json()
 }
 
 export async function getExceptions() {
-  const res = await fetch(`${API_BASE}/api/exceptions`)
+  const res = await safeFetch(`${API_BASE}/api/exceptions`)
   if (!res.ok) return { exceptions: [], total: 0 }
   return res.json()
 }
 
 export async function getBatches() {
-  const res = await fetch(`${API_BASE}/api/batches`)
+  const res = await safeFetch(`${API_BASE}/api/batches`)
   if (!res.ok) return { batches: [], total: 0 }
   return res.json()
 }
