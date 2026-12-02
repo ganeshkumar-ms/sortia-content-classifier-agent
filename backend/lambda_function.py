@@ -29,6 +29,8 @@ CORS_HEADERS = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': '*',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
 }
 
 
@@ -65,7 +67,7 @@ def _parse_multipart(body_bytes: bytes, content_type: str) -> dict:
 
 
 def _display_name(stored: str) -> str:
-    return stored.split('_', 1)[1] if len(stored) > 9 and stored[8] == '_' else stored
+    return stored.split('_', 1)[1] if (len(stored) > 33 and stored[32] == '_') or (len(stored) > 9 and stored[8] == '_') else stored
 
 
 def _sanitize_filename(filename: str) -> str:
@@ -163,7 +165,7 @@ def lambda_handler(event, context):
             html_out = viewer_service.render_html(file_path, disp)
             return {
                 'statusCode': 200,
-                'headers': {**CORS_HEADERS, 'Content-Type': 'text/html; charset=utf-8'},
+                'headers': {**CORS_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': 'sandbox'},
                 'body': html_out,
             }
 
@@ -397,7 +399,7 @@ def lambda_handler(event, context):
                         'document': {'filename': orig_filename, 'size': len(raw_file_bytes)},
                     })
                 file_name = orig_filename
-                storage_id = f"{uuid.uuid4().hex[:8]}_{orig_filename}"
+                storage_id = f"{uuid.uuid4().hex}_{orig_filename}"
                 local_file = TMP_UPLOADS / storage_id
                 local_file.write_bytes(file_item['bytes'])
 

@@ -259,6 +259,8 @@ def create_batch(files: list, batch_name: str = None, target_storage_location: s
         else:
             extracted_files.append(item)
 
+    MAX_BATCH_FILES = 25
+    extracted_files = extracted_files[:MAX_BATCH_FILES]
     file_entries = []
     seen_hashes = {}
     for idx, item in enumerate(extracted_files):
