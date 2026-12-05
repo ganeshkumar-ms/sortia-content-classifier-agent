@@ -602,7 +602,6 @@ export default function BulkClassificationWorkspace({
                 ref={fileInputRef}
                 onChange={handleFileChange}
                 style={{ display: 'none' }}
-                accept=".pdf,.docx,.txt,.xlsx,.pptx,.csv,.json,.xml,.md,.png,.jpg,.jpeg,.zip"
               />
               <input
                 type="file"
