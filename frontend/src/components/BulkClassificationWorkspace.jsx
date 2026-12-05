@@ -166,9 +166,44 @@ export default function BulkClassificationWorkspace({
     setIsDragging(false)
   }
 
-  const handleDrop = (e) => {
+  const handleDrop = async (e) => {
     e.preventDefault()
     setIsDragging(false)
+    const items = e.dataTransfer?.items
+    if (items && items.length > 0 && typeof items[0].webkitGetAsEntry === 'function') {
+      const collected = []
+      const walkEntry = (entry) => new Promise((resolve) => {
+        if (!entry) return resolve()
+        if (entry.isFile) {
+          entry.file((f) => {
+            if (f && !f.name.startsWith('.')) collected.push(f)
+            resolve()
+          }, () => resolve())
+        } else if (entry.isDirectory) {
+          const reader = entry.createReader()
+          const readBatch = () => {
+            reader.readEntries(async (entries) => {
+              if (!entries || entries.length === 0) return resolve()
+              for (const child of entries) {
+                await walkEntry(child)
+              }
+              readBatch()
+            }, () => resolve())
+          }
+          readBatch()
+        } else {
+          resolve()
+        }
+      })
+      const entries = Array.from(items).map(it => it.webkitGetAsEntry()).filter(Boolean)
+      for (const ent of entries) {
+        await walkEntry(ent)
+      }
+      if (collected.length > 0) {
+        addFiles(collected)
+        return
+      }
+    }
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       addFiles(Array.from(e.dataTransfer.files))
     }
@@ -178,6 +213,7 @@ export default function BulkClassificationWorkspace({
     if (e.target.files && e.target.files.length > 0) {
       addFiles(Array.from(e.target.files))
     }
+    e.target.value = ''
   }
 
   const addFiles = (newFiles) => {
@@ -561,6 +597,29 @@ export default function BulkClassificationWorkspace({
             </div>
           </div>
 
+          {/* Hidden inputs placed OUTSIDE srtDropZone so folderInputRef.click() never bubbles into fileInputRef.click() */}
+          <input
+            type="file"
+            multiple
+            ref={fileInputRef}
+            onChange={handleFileChange}
+            style={{ display: 'none' }}
+          />
+          <input
+            type="file"
+            multiple
+            ref={(el) => {
+              folderInputRef.current = el
+              if (el) {
+                el.setAttribute('webkitdirectory', '')
+                el.setAttribute('directory', '')
+                el.webkitdirectory = true
+              }
+            }}
+            onChange={handleFileChange}
+            style={{ display: 'none' }}
+          />
+
           {/* DRAG & DROP / MULTI-FILE / ENTIRE FOLDER UPLOAD */}
           <div
               className={`srtDropZone ${isDragging ? 'dragging' : ''}`}
@@ -569,22 +628,6 @@ export default function BulkClassificationWorkspace({
               onDrop={handleDrop}
               onClick={() => fileInputRef.current?.click()}
             >
-              <input
-                type="file"
-                multiple
-                ref={fileInputRef}
-                onChange={handleFileChange}
-                style={{ display: 'none' }}
-              />
-              <input
-                type="file"
-                webkitdirectory=""
-                directory=""
-                multiple
-                ref={folderInputRef}
-                onChange={handleFileChange}
-                style={{ display: 'none' }}
-              />
 
               <div className="srtDropIcon">
                 <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
