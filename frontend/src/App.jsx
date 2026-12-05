@@ -128,15 +128,15 @@ function deriveSmartTitle(userText, fileName, aiResponse) {
     }
 
     if (fileName && typeof fileName === 'string') {
-      const base = fileName.replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ').trim()
+      const base = fileName.replace(/\.[^/.]+$/, '').replace(/^\d+[_-]+/, '').replace(/[-_]+/g, ' ').trim()
       if (base) {
         const formatted = base.split(/\s+/).map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ')
         return shorten(formatted, 38)
       }
     }
 
-    if (userText && typeof userText === 'string' && !isGreeting(userText)) {
-      let clean = _stripGreetingPrefix(userText)
+    if (userText && typeof userText === "string" && !isGreeting(userText)) {
+      let clean = _stripGreetingPrefix(userText, aiResponse)
       clean = clean.replace(/^(?:can you|please|kindly|could you|would you|i want to|i need to|help me|can u|plz|tell me|classify|categorize|sort|identify)\s+/i, '')
       clean = clean.replace(/^(?:this|the|my|our|an?|some)\s+/i, '')
       clean = clean.replace(/^[?:!.,-\s]+/, '')
