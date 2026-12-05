@@ -1332,7 +1332,7 @@ def rule_based_classification_fallback(content: str, file_name: str = '') -> dic
     return _enforce_ambiguity_guardrail(res)
 
 
-def classify_content(content: str, file_name: str = '', conversation_history: list = None, fast_mode: bool = False) -> dict:
+def classify_content(content: str, file_name: str = '', conversation_history: list | None = None, fast_mode: bool = False) -> dict:
     """Dual-mode enterprise content classification engine powered by AWS Bedrock."""
     started_at = time.time()
     clean = (content or '').strip()

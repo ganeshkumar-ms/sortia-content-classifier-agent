@@ -75,7 +75,7 @@ def _load_raw_file_bytes(batch_id: str, doc_id: str) -> bytes:
     return b''
 
 
-def _delete_raw_file_bytes(batch_id: str, doc_id: str = None):
+def _delete_raw_file_bytes(batch_id: str, doc_id: str | None = None):
     prefix = f"{batch_id}__{doc_id}" if doc_id else f"{batch_id}__"
     try:
         for p in BATCH_FILES_DIR.glob(f"{prefix}*"):
@@ -187,7 +187,7 @@ def _build_similar_document_groups(files_list: list, target_storage_location: st
     return sorted(groups_map.values(), key=lambda g: g['count'], reverse=True)
 
 
-def create_batch_from_path(folder_path: str, batch_name: str = None, target_storage_location: str = '') -> dict:
+def create_batch_from_path(folder_path: str, batch_name: str | None = None, target_storage_location: str = '') -> dict:
     """Scans a local directory path or file location and creates a batch job."""
     if not folder_path or not folder_path.strip():
         raise ValueError("Please provide a valid file or folder path.")
@@ -228,7 +228,7 @@ def create_batch_from_path(folder_path: str, batch_name: str = None, target_stor
     return create_batch(files_to_ingest, default_name, target_storage_location=target_storage_location)
 
 
-def create_batch(files: list, batch_name: str = None, target_storage_location: str = '') -> dict:
+def create_batch(files: list, batch_name: str | None = None, target_storage_location: str = '') -> dict:
     """Creates a new batch job from uploaded files (including extracting any uploaded .zip files)."""
     now = datetime.datetime.now(datetime.timezone.utc)
     date_str = now.strftime('%Y%m%d')
@@ -560,7 +560,7 @@ def _recompute_batch_stats(batch_data: dict):
     batch_data['updated_at'] = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')
 
 
-def _load_or_restore_batch(batch_id: str, batch_snapshot: dict = None) -> dict:
+def _load_or_restore_batch(batch_id: str, batch_snapshot: dict | None = None) -> dict:
     data = _load_batch(batch_id)
     if data:
         return data
@@ -589,7 +589,7 @@ def delete_batch(batch_id: str) -> bool:
     return existed or True
 
 
-def delete_batch_file(batch_id: str, doc_id: str, batch_snapshot: dict = None) -> dict:
+def delete_batch_file(batch_id: str, doc_id: str, batch_snapshot: dict | None = None) -> dict:
     """Removes a single document from an existing batch and recomputes counts."""
     batch_data = _load_or_restore_batch(batch_id, batch_snapshot)
     if not batch_data:
@@ -601,7 +601,7 @@ def delete_batch_file(batch_id: str, doc_id: str, batch_snapshot: dict = None) -
     return _sanitize_batch_for_client(batch_data)
 
 
-def add_files_to_batch(batch_id: str, files: list, batch_snapshot: dict = None) -> dict:
+def add_files_to_batch(batch_id: str, files: list, batch_snapshot: dict | None = None) -> dict:
     """Appends new uploaded files (or ZIP contents) to an existing batch and classifies them."""
     batch_data = _load_or_restore_batch(batch_id, batch_snapshot)
     if not batch_data:
@@ -678,7 +678,7 @@ def add_files_to_batch(batch_id: str, files: list, batch_snapshot: dict = None) 
     return _sanitize_batch_for_client(final_batch)
 
 
-def rerun_batch(batch_id: str, files: list = None, batch_snapshot: dict = None) -> dict:
+def rerun_batch(batch_id: str, files: list | None = None, batch_snapshot: dict | None = None) -> dict:
     """Re-runs classification for all files in an existing batch."""
     batch_data = _load_or_restore_batch(batch_id, batch_snapshot)
     if not batch_data:
