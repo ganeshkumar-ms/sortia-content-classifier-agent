@@ -11,7 +11,7 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from services import document_service, file_validation, sortia_service
+from . import document_service, file_validation, sortia_service
 
 BATCH_DIR = (Path('/tmp') if os.path.exists('/tmp') else Path(__file__).resolve().parent.parent / 'uploads') / 'batches'
 BATCH_DIR.mkdir(parents=True, exist_ok=True)

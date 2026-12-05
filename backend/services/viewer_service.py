@@ -1,6 +1,6 @@
 import html
 from pathlib import Path
-from services import document_service
+from . import document_service
 
 
 def render_html(file_path: Path, display_name: str) -> str:
