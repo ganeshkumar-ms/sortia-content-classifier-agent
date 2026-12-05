@@ -561,35 +561,8 @@ export default function BulkClassificationWorkspace({
             </div>
           </div>
 
-          {/* INGESTION MODE SELECTOR TABS */}
-          <div className="srtBulkTabGroup">
-            <button
-              type="button"
-              className={`srtBulkTabBtn ${ingestMode === 'upload' ? 'active' : ''}`}
-              onClick={() => setIngestMode('upload')}
-            >
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="17 8 12 3 7 8" />
-                <line x1="12" y1="3" x2="12" y2="15" />
-              </svg>
-              <span>Upload Files &amp; Folders</span>
-            </button>
-            <button
-              type="button"
-              className={`srtBulkTabBtn ${ingestMode === 'location' ? 'active' : ''}`}
-              onClick={() => setIngestMode('location')}
-            >
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-              </svg>
-              <span>Direct Source File / Folder Location</span>
-            </button>
-          </div>
-
-          {/* MODE A: DRAG & DROP UPLOAD */}
-          {ingestMode === 'upload' && (
-            <div
+          {/* DRAG & DROP / MULTI-FILE / ENTIRE FOLDER UPLOAD */}
+          <div
               className={`srtDropZone ${isDragging ? 'dragging' : ''}`}
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
@@ -648,50 +621,6 @@ export default function BulkClassificationWorkspace({
                 </button>
               </div>
             </div>
-          )}
-
-          {/* MODE B: DIRECT LOCAL SOURCE FILE / FOLDER LOCATION */}
-          {ingestMode === 'location' && (
-            <div className="srtPathInputCard">
-              <div className="srtPathHeader">
-                <strong>Select a Local Folder on Your Computer (or Enter Server Path):</strong>
-                <p>Click <strong>Browse Local Folder</strong> to pick any folder on your Windows/Mac drive directly, or enter a server path.</p>
-              </div>
-              <div className="srtPathInputRow">
-                <div className="srtPathFieldWrap">
-                  <svg className="srtPathIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#38bdf8" strokeWidth="2">
-                    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-                  </svg>
-                  <input
-                    type="text"
-                    className="srtPathInput"
-                    placeholder="e.g. C:\Users\Documents\Incoming_Files or click Browse Local Folder"
-                    value={inputLocationPath}
-                    onChange={e => setInputLocationPath(e.target.value)}
-                    onKeyDown={e => { if (e.key === 'Enter') handleStartPathBatch() }}
-                  />
-                </div>
-                <button
-                  type="button"
-                  className="srtToolBtn primary"
-                  onClick={() => {
-                    setIngestMode('upload')
-                    setTimeout(() => folderInputRef.current?.click(), 50)
-                  }}
-                >
-                  Browse Local Folder ↗
-                </button>
-                <button
-                  type="button"
-                  className="srtScanPathBtn"
-                  onClick={handleStartPathBatch}
-                  disabled={isScanningPath || !inputLocationPath.trim()}
-                >
-                  {isScanningPath ? 'Scanning Location...' : 'Scan Path ↗'}
-                </button>
-              </div>
-            </div>
-          )}
 
           {error && <div className="srtBulkError">{error}</div>}
 

@@ -237,15 +237,22 @@ def create_batch(files: list, batch_name: str = None, target_storage_location: s
     clean_target_loc = (target_storage_location or '').strip()
 
     extracted_files = []
-    # 1. Unpack ZIPs if any, otherwise collect files
+    # 1. Validate ZIPs BEFORE unpacking (prevents zip-bomb & zip-slip path-traversal bypasses!)
     for item in files:
         fname = item.get('filename') or 'document'
         content_bytes = item.get('bytes') or b''
         if fname.lower().endswith('.zip') and len(content_bytes) > 0:
+            zip_rej = file_validation.validate_file_pre_extract(fname, content_bytes)
+            if zip_rej:
+                # Keep the rejected zip intact so _process_single records the guardrail failure cleanly
+                extracted_files.append(item)
+                continue
             try:
                 with zipfile.ZipFile(io.BytesIO(content_bytes)) as zf:
                     for name in zf.namelist():
                         if name.startswith('__MACOSX') or name.endswith('/') or '/.' in name:
+                            continue
+                        if '..' in Path(name).parts or name.startswith('/') or name.startswith('\\'):
                             continue
                         sub_bytes = zf.read(name)
                         if sub_bytes and len(sub_bytes) > 0:
@@ -339,8 +346,8 @@ def _process_batch_worker(batch_id: str, file_entries: list):
         return
     target_loc = (batch_data.get('target_storage_location') or '').strip()
     total_files = len(file_entries)
-    llm_deadline = time.time() + 17.0
-    use_fast_for_all = total_files > 6
+    llm_deadline = time.time() + 24.0
+    use_fast_for_all = False
 
     def _process_single(entry):
         start_time = time.time()
@@ -376,6 +383,18 @@ def _process_batch_worker(batch_id: str, file_entries: list):
                 conversation_history=[],
                 fast_mode=use_fast_for_all or (time.time() >= llm_deadline),
             )
+
+            if (
+                classified.get('guardrail_status') == 'BLOCKED'
+                or (classified.get('guardrails') or {}).get('status') == 'BLOCKED'
+                or classified.get('rejected')
+            ):
+                return {
+                    'doc_id': doc_id,
+                    'status': 'FAILED',
+                    'error_message': classified.get('message') or 'Blocked by Enterprise Security Guardrails',
+                    'processing_time_ms': int((time.time() - start_time) * 1000)
+                }
 
             auto_route = classified.get('autonomous_routing') or {}
             exec_status = auto_route.get('execution_status') or 'ROUTED'
@@ -593,10 +612,16 @@ def add_files_to_batch(batch_id: str, files: list, batch_snapshot: dict = None) 
         fname = item.get('filename') or 'document'
         content_bytes = item.get('bytes') or b''
         if fname.lower().endswith('.zip') and len(content_bytes) > 0:
+            zip_rej = file_validation.validate_file_pre_extract(fname, content_bytes)
+            if zip_rej:
+                extracted_files.append(item)
+                continue
             try:
                 with zipfile.ZipFile(io.BytesIO(content_bytes)) as zf:
                     for name in zf.namelist():
                         if name.startswith('__MACOSX') or name.endswith('/') or '/.' in name:
+                            continue
+                        if '..' in Path(name).parts or name.startswith('/') or name.startswith('\\'):
                             continue
                         sub_bytes = zf.read(name)
                         if sub_bytes and len(sub_bytes) > 0:
