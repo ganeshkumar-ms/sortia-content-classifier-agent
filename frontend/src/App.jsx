@@ -60,9 +60,27 @@ function shorten(str, max = 38) {
   return str.length > max ? str.slice(0, max).trim() + '...' : str
 }
 
+
+function _stripGreetingPrefix(raw) {
+  let s = String(raw || '').trim().replace(/\s+/g, ' ')
+  for (let i = 0; i < 3; i++) {
+    const prev = s
+    s = s
+      .replace(/^(?:hello|hi|hey|dear|good\s+(?:morning|afternoon|evening)|greetings|to\s+whom\s+it\s+may\s+concern)\b[^.!?\n]*[.!?,:\n]+\s*/i, '')
+      .replace(/^(?:i\s+hope\s+(?:you(?:'re|\s+are)\s+doing\s+well|this\s+(?:email|message)\s+finds\s+you\s+well)|thank\s+you\s+for\s+(?:your\s+time|reaching\s+out)|thanks\s+for\s+reaching\s+out)[^.!?\n]*[.!?\n]*\s*/i, '')
+      .replace(/^(?:subject|re|fw|fwd)\s*:\s*/i, '')
+      .replace(/^(?:can\s+you|please|kindly|could\s+you|would\s+you|i\s+want\s+to|i\s+need\s+to|help\s+me|can\s+u|plz)\s+/i, '')
+      .trim()
+    if (s === prev) break
+  }
+  return s
+}
+
 function cleanTitle(str) {
   if (!str) return ''
-  return str.trim().split(/\s+/).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+  const cleaned = _stripGreetingPrefix(str)
+  if (!cleaned) return ''
+  return cleaned.split(/\s+/).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
 }
 
 function deriveSmartTitle(userText, fileName, aiResponse) {
@@ -84,7 +102,7 @@ function deriveSmartTitle(userText, fileName, aiResponse) {
     }
 
     if (userText && typeof userText === 'string' && !isGreeting(userText)) {
-      let clean = userText.trim().replace(/\s+/g, ' ')
+      let clean = _stripGreetingPrefix(userText)
       clean = clean.replace(/^(?:can you|please|kindly|could you|would you|i want to|i need to|help me|can u|plz|tell me|classify|categorize|sort|identify)\s+/i, '')
       clean = clean.replace(/^(?:this|the|my|our|an?|some)\s+/i, '')
       clean = clean.replace(/^[?:!.,-\s]+/, '')
