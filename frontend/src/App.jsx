@@ -149,6 +149,8 @@ function _extractAiSemanticTitle(aiResponse) {
     return _stripGreetingPrefix('', aiResponse)
   }
   const titleFields = [
+    aiResponse.classification_title,
+    aiResponse.extracted_metadata?.document_title,
     aiResponse.redesigned_document?.title,
     aiResponse.basic?.title,
     aiResponse.omnichannel_payload?.campaign_name,
@@ -600,15 +602,33 @@ export default function App() {
       }
 
       const aiTitle = deriveSmartTitle(cleanText, fileObj?.name, result)
+      let resolvedHeaderTitle = null
       setSessions(prev => {
         const target = prev.find(s => s.id === sid)
         if (!target) return prev
-        const shouldUpgrade = !target.titleLocked && (target.title === 'New conversation' || isGreeting(target.title) || result?.type === 'classification') && aiTitle !== 'New conversation'
+        const isSemanticResult = Boolean(
+          result?.type === 'classification' ||
+          result?.rejected ||
+          result?.rejection_details ||
+          result?.guardrail_status === 'BLOCKED' ||
+          result?.guardrail_details?.blocked ||
+          result?.guardrails?.status === 'BLOCKED'
+        )
+        const shouldUpgrade = !target.titleLocked && aiTitle && aiTitle !== 'New conversation' && (
+          target.title === 'New conversation' ||
+          isGreeting(target.title) ||
+          isSemanticResult
+        )
         const nextTitle = shouldUpgrade ? aiTitle : target.title
-        if (nextTitle !== target.title) setTitle(nextTitle)
+        resolvedHeaderTitle = nextTitle
         const updated = { ...target, title: nextTitle, updatedAt: Date.now(), messages: finalMessages }
         return [updated, ...prev.filter(s => s.id !== sid)]
       })
+      if (resolvedHeaderTitle) {
+        setTitle(resolvedHeaderTitle)
+      } else if (aiTitle && aiTitle !== 'New conversation') {
+        setTitle(aiTitle)
+      }
     } catch (err) {
       const errMsg = {
         id: `err_${Date.now()}`,
