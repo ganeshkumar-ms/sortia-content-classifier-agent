@@ -894,8 +894,8 @@ function _InnerSortiaResultCard({ data: rawInputData, guardrails: propGuardrails
 }
 
 export default function SortiaResultCard(props) {
-  const g = props?.guardrails || props?.data?.guardrails;
-  if (props?.data?.rejected || props?.data?.rejection_details || g?.status === 'BLOCKED') {
+  const g = props?.guardrails || props?.data?.guardrails || props?.data?.guardrail_details?.guardrails;
+  if (props?.data?.rejected || props?.data?.rejection_details || props?.data?.guardrail_status === 'BLOCKED' || props?.data?.guardrail_details?.blocked || g?.status === 'BLOCKED') {
     return <GuardrailAlertCard data={props?.data} guardrails={g} />;
   }
   return <_InnerSortiaResultCard {...props} />;
