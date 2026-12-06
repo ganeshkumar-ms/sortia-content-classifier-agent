@@ -501,7 +501,13 @@ export default function App() {
   }
 
   async function executeSend(rawText, fileObj, targetSessionId) {
-    const cleanText = (rawText || '').trim()
+    let cleanText = (rawText || '').trim()
+    if (/^(?:retry|try\s+again|resend|re-?run)[\s!.,?]*$/i.test(cleanText) && !fileObj && window.__lastAgentSubmit) {
+      cleanText = window.__lastAgentSubmit.text || cleanText
+      fileObj = window.__lastAgentSubmit.file || null
+    } else if (cleanText || fileObj) {
+      window.__lastAgentSubmit = { text: cleanText, file: fileObj || null }
+    }
     if (!cleanText && !fileObj) return
     if (loading) return
 
