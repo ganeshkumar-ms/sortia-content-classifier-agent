@@ -25,12 +25,12 @@ def render_html(file_path: Path, display_name: str) -> str:
 <title>{html.escape(display_name)} - SORTIA Viewer</title>
 <style>
   :root {{
-    --bg: #0b0313;
-    --panel: #180a29;
+    --bg: #04182b;
+    --panel: #08243d;
     --line: rgba(123, 44, 255, 0.25);
     --text: #f7f7fb;
-    --muted: #b39ddb;
-    --a1: #b98eff;
+    --muted: #94a3b8;
+    --a1: #38bdf8;
   }}
   * {{ box-sizing: border-box; margin: 0; padding: 0; scrollbar-width: none; }}
   *::-webkit-scrollbar {{ display: none; }}
@@ -73,7 +73,7 @@ def render_html(file_path: Path, display_name: str) -> str:
   pre {{
     font-family: 'JetBrains Mono', 'Fira Code', monospace;
     font-size: 13px;
-    color: #e9dcff;
+    color: #e2e8f0;
     white-space: pre-wrap;
     word-break: break-word;
   }}
