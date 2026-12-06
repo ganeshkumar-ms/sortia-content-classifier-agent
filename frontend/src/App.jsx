@@ -338,9 +338,15 @@ export default function App() {
     setEditingMsgId(null)
     setEditingText('')
     setEditingSize(null)
+    const nextT = msgIdx === 0 ? deriveSmartTitle(clean, null, null) : null
+    if (nextT) setTitle(nextT)
     setMessages(truncated)
-    setSessions(prev => prev.map(s => s.id === currentSessionId ? { ...s, messages: truncated } : s))
-    executeSend(clean, null, currentSessionId, truncated)
+    setSessions(prev => prev.map(s => {
+      if (s.id !== currentSessionId) return s
+      const updatedTitle = (nextT && !s.titleLocked) ? nextT : s.title
+      return { ...s, title: updatedTitle, messages: truncated }
+    }))
+    executeSend(clean, null, currentSessionId, truncated, nextT)
   }
   const [selectedFile, setSelectedFile] = useState(null)
   const [loading, setLoading] = useState(false)
