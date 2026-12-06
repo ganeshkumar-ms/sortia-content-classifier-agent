@@ -4,7 +4,14 @@ import zipfile
 from pathlib import Path
 from typing import Dict, Optional, Tuple
 
-AGENT_FILE_POLICY = {'name': 'SORTIA', 'supports_vision': True, 'supports_zip': True, 'max_bytes': 10485760, 'supported_formats': 'PDF (digital or scanned), Word (.docx), Excel (.xlsx), PowerPoint (.pptx), CSV, JSON, XML, YAML, SQL, HTML, Markdown (.md), TXT, Source Code, Images (.png, .jpg, .webp, .gif), and ZIP archives'}
+AGENT_FILE_POLICY = {
+    'name': 'SORTIA',
+    'supports_vision': True,
+    'supports_zip': True,
+    'max_bytes': 10485760,
+    'allowed_exts': {'.csv', '.docx', '.htm', '.html', '.jpeg', '.jpg', '.json', '.md', '.pdf', '.png', '.pptx', '.txt', '.webp', '.xlsx', '.xml', '.zip'},
+    'supported_formats': 'PDF, Word (.docx), TXT, Markdown (.md), CSV, Excel (.xlsx), PowerPoint (.pptx), JSON, XML, HTML, Images, and ZIP batches',
+}
 
 IMAGE_EXTS = {
     '.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', '.tiff', '.tif', '.ico', '.heic', '.avif',
