@@ -423,14 +423,15 @@ function _InnerSortiaResultCard({ data: rawInputData, guardrails: propGuardrails
       <div className="srtTopMetaBar">
         <span
           className={`srtGuardrailPill ${guardrails?.status === 'BLOCKED' ? 'blocked' : 'passed'}`}
-          style={guardrails?.risk_flags?.length > 0 && guardrails?.status !== 'BLOCKED' ? { color: '#fbbf24', borderColor: 'rgba(251, 191, 36, 0.5)', background: 'rgba(251, 191, 36, 0.1)' } : undefined}
+          title={guardrails?.risk_flags?.length > 0 ? guardrails.risk_flags.map(f => f.flag_code).join(', ') : undefined}
+          style={guardrails?.risk_flags?.length > 0 && guardrails?.status !== 'BLOCKED' ? { color: '#fbbf24', borderColor: 'rgba(251, 191, 36, 0.5)', background: 'rgba(251, 191, 36, 0.1)', whiteSpace: 'nowrap' } : undefined}
         >
           <ShieldIcon />
           <span>
             {guardrails?.status === 'BLOCKED'
               ? `Blocked: ${guardrails.triggered_rule || 'Policy Violation'}`
               : guardrails?.risk_flags?.length > 0
-              ? `Review Needed: ${guardrails.risk_flags.map(f => f.flag_code).join(', ')}`
+              ? `Review Needed (${guardrails.risk_flags.length} ${guardrails.risk_flags.length === 1 ? 'Flag' : 'Flags'})`
               : guardrails?.status === 'REDACTED'
               ? `${guardrails.redacted_count || 1} secret(s) sanitized`
               : 'Verification: Passed'}
