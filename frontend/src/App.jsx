@@ -928,50 +928,63 @@ export default function App() {
 
                 {messages.map(msg => {
                   if (msg.role === 'user') {
+                    const hasUserText = Boolean(msg.content && String(msg.content).trim())
                     return (
-                      <div key={msg.id} className="bubble user">
-                        {msg.file && (
-                          <div className="userFileBadgeRow">
-                            <div className="userFileMeta">
-                              <svg className="icon" viewBox="0 0 24 24" width="14" height="14">
-                                <path d="m21.4 11.6-8.9 8.9a6 6 0 0 1-8.5-8.5l9.3-9.3a4 4 0 0 1 5.7 5.7l-9.3 9.3a2 2 0 0 1-2.8-2.8l8.6-8.6" />
-                              </svg>
-                              <b>{msg.file.name}</b>
-                              <span className="userFileSize">({(msg.file.size / 1024).toFixed(1)} KB)</span>
+                      <div key={msg.id} className="userMsgGroup">
+                        <div className="bubble user">
+                          {msg.file && (
+                            <div className="userFileBadgeRow">
+                              <div className="userFileMeta">
+                                <svg className="icon" viewBox="0 0 24 24" width="14" height="14">
+                                  <path d="m21.4 11.6-8.9 8.9a6 6 0 0 1-8.5-8.5l9.3-9.3a4 4 0 0 1 5.7 5.7l-9.3 9.3a2 2 0 0 1-2.8-2.8l8.6-8.6" />
+                                </svg>
+                                <b>{msg.file.name}</b>
+                                <span className="userFileSize">({(msg.file.size / 1024).toFixed(1)} KB)</span>
+                              </div>
+                              <button
+                                type="button"
+                                className="userFileViewBtn"
+                                onClick={() => openDocument(msg.file, msg.docMeta)}
+                              >
+                                Open ↗
+                              </button>
                             </div>
+                          )}
+                          {hasUserText && <div>{msg.content}</div>}
+                        </div>
+                        {hasUserText && (
+                          <div className="userMsgActions">
                             <button
                               type="button"
-                              className="userFileViewBtn"
-                              onClick={() => openDocument(msg.file, msg.docMeta)}
+                              className={`userMsgActionBtn${copiedMsgId === msg.id ? ' copied' : ''}`}
+                              onClick={() => handleCopyUserText(msg.id, msg.content)}
+                              title={copiedMsgId === msg.id ? 'Copied' : 'Copy'}
+                              aria-label="Copy"
                             >
-                              Open ↗
+                              {copiedMsgId === msg.id ? (
+                                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <polyline points="20 6 9 17 4 12" />
+                                </svg>
+                              ) : (
+                                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                                </svg>
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              className="userMsgActionBtn"
+                              onClick={() => handleEditUserText(msg.content)}
+                              title="Edit"
+                              aria-label="Edit"
+                            >
+                              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M12 20h9" />
+                                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                              </svg>
                             </button>
                           </div>
-                        )}
-                        {msg.content && String(msg.content).trim() && (
-                          <>
-                            <div>{msg.content}</div>
-                            <div className="userMsgActions">
-                              <button
-                                type="button"
-                                className={`userMsgActionBtn${copiedMsgId === msg.id ? ' copied' : ''}`}
-                                onClick={() => handleCopyUserText(msg.id, msg.content)}
-                                title="Copy input"
-                                aria-label="Copy input"
-                              >
-                                {copiedMsgId === msg.id ? '✓ Copied' : 'Copy'}
-                              </button>
-                              <button
-                                type="button"
-                                className="userMsgActionBtn"
-                                onClick={() => handleEditUserText(msg.content)}
-                                title="Edit input"
-                                aria-label="Edit input"
-                              >
-                                Edit
-                              </button>
-                            </div>
-                          </>
                         )}
                       </div>
                     )
