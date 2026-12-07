@@ -1356,7 +1356,7 @@ def classify_content(content: str, file_name: str = '', conversation_history: li
                 }
 
     # 2. Sanitize PII & prompt injections
-    sanitized_res = guardrail_service.sanitize_input(clean)
+    sanitized_res = guardrail_service.sanitize_input(clean, is_document=bool(file_name))
     if sanitized_res.get('blocked'):
         trace_code = f"SRT-{datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
         return {
