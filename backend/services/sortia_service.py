@@ -84,9 +84,11 @@ def _infer_content_title(raw_text: str, default_label: str = "Content Analysis")
 
 
 def get_bedrock_client():
+    from botocore.config import Config
     return boto3.client(
         'bedrock-runtime',
         region_name=os.getenv('AWS_DEFAULT_REGION') or os.getenv('AWS_REGION') or 'us-east-1',
+        config=Config(read_timeout=16, connect_timeout=4, retries={'max_attempts': 0}),
     )
 
 
