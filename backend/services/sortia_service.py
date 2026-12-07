@@ -91,7 +91,7 @@ def get_bedrock_client():
 
 
 MODEL_ID = 'us.amazon.nova-pro-v1:0'
-FALLBACK_MODEL_ID = 'us.anthropic.claude-3-haiku-20240307-v1:0'
+FALLBACK_MODEL_ID = 'amazon.nova-lite-v1:0'
 
 PREDEFINED_CATEGORIES = [
     'Invoice',
