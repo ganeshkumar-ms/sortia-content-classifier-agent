@@ -1,3 +1,4 @@
+import { ResultErrorBoundary } from './ErrorBoundary.jsx'
 import { useState } from 'react'
 
 function toText(val, fallback = '') {
@@ -915,10 +916,18 @@ function _InnerSortiaResultCard({ data: rawInputData, guardrails: propGuardrails
   )
 }
 
-export default function SortiaResultCard(props) {
+function _SafeWrapped_SortiaResultCard(props) {
   const g = props?.guardrails || props?.data?.guardrails || props?.data?.guardrail_details?.guardrails;
   if (props?.data?.rejected || props?.data?.rejection_details || props?.data?.guardrail_status === 'BLOCKED' || props?.data?.guardrail_details?.blocked || g?.status === 'BLOCKED') {
     return <GuardrailAlertCard data={props?.data} guardrails={g} />;
   }
   return <_InnerSortiaResultCard {...props} />;
+}
+
+export default function SortiaResultCard(props) {
+  return (
+    <ResultErrorBoundary data={props?.data || props?.result}>
+      <_SafeWrapped_SortiaResultCard {...props} />
+    </ResultErrorBoundary>
+  )
 }
