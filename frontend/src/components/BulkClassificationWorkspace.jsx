@@ -1,3 +1,4 @@
+import { ACCEPT_ATTR, guardSingleFile, guardFileList } from '../utils/filePolicy.js'
 import { useState, useEffect, useRef } from 'react'
 import {
   createBatch,
@@ -205,13 +206,13 @@ export default function BulkClassificationWorkspace({
       }
     }
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      addFiles(Array.from(e.dataTransfer.files))
+      addFiles(guardFileList(e.dataTransfer.files))
     }
   }
 
   const handleFileChange = (e) => {
     if (e.target.files && e.target.files.length > 0) {
-      addFiles(Array.from(e.target.files))
+      addFiles(guardFileList(e.target.files))
     }
     e.target.value = ''
   }
@@ -276,7 +277,7 @@ export default function BulkClassificationWorkspace({
   }
 
   const handleAddFilesToExistingBatch = async (e) => {
-    const newFiles = Array.from(e.target.files || [])
+    const newFiles = guardFileList(e.target.files)
     e.target.value = ''
     if (!currentBatch?.batch_id || newFiles.length === 0 || isAddingFiles) return
     setIsAddingFiles(true)
@@ -599,14 +600,14 @@ export default function BulkClassificationWorkspace({
 
           {/* Hidden inputs placed OUTSIDE srtDropZone so folderInputRef.click() never bubbles into fileInputRef.click() */}
           <input
-            type="file"
+            type="file" accept={ACCEPT_ATTR}
             multiple
             ref={fileInputRef}
             onChange={handleFileChange}
             style={{ display: 'none' }}
           />
           <input
-            type="file"
+            type="file" accept={ACCEPT_ATTR}
             multiple
             ref={(el) => {
               folderInputRef.current = el
@@ -790,7 +791,7 @@ export default function BulkClassificationWorkspace({
             </div>
             <div className="srtBatchActions">
               <input
-                type="file"
+                type="file" accept={ACCEPT_ATTR}
                 multiple
                 ref={addBatchFileInputRef}
                 onChange={handleAddFilesToExistingBatch}

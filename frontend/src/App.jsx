@@ -1,3 +1,4 @@
+import { ACCEPT_ATTR, guardSingleFile, guardFileList } from './utils/filePolicy.js'
 import React, { useEffect, useRef, useState } from 'react'
 import SortiaSidebar from './components/SortiaSidebar.jsx'
 import SortiaResultCard from './components/SortiaResultCard.jsx'
@@ -799,10 +800,10 @@ export default function App() {
                 <input
                   ref={homeFileInputRef}
                   className="fileInput"
-                  type="file"
+                  type="file" accept={ACCEPT_ATTR}
                   onChange={e => {
                     if (e.target.files && e.target.files[0]) {
-                      setSelectedFile(e.target.files[0])
+                      const _ok = guardSingleFile(e.target.files[0]); if (_ok) setSelectedFile(_ok); e.target.value = ""
                     }
                   }}
                 />
@@ -1160,10 +1161,10 @@ export default function App() {
                     <input
                       ref={fileInputRef}
                       className="fileInput"
-                      type="file"
+                      type="file" accept={ACCEPT_ATTR}
                       onChange={e => {
                         if (e.target.files && e.target.files[0]) {
-                          setSelectedFile(e.target.files[0])
+                          const _ok = guardSingleFile(e.target.files[0]); if (_ok) setSelectedFile(_ok); e.target.value = ""
                         }
                       }}
                     />
