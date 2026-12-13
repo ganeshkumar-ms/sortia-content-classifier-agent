@@ -258,7 +258,7 @@ header {
 }
 
 .prompt input::placeholder, .composer input::placeholder {
-  color: rgba(132, 155, 180, 0.65);
+  color: rgba(56, 189, 248, 0.48);
 }
 
 .startAttach, .plus, .bulkPinBtn {
@@ -7361,4 +7361,14 @@ html, body {
 .userInlineSaveBtn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+/* Standardized translucent blue placeholders across all inputs */
+input::placeholder,
+textarea::placeholder,
+.prompt input::placeholder,
+.composer input::placeholder,
+#input::placeholder {
+  color: rgba(56, 189, 248, 0.48) !important;
+  opacity: 1 !important;
 }

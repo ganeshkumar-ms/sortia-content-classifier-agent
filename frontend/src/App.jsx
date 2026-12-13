@@ -869,7 +869,7 @@ export default function App() {
                 <div className="card emptyCard">
                   <small>READY TO CLASSIFY</small>
                   <b>No previous conversations yet</b>
-                  <p>Paste any content or attach a file above to identify its category.</p>
+                  <p>Attach a file above to identify its category.</p>
                 </div>
               ) : (
                 sessions.slice(0, 3).map(session => (
